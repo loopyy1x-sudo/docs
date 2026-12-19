@@ -1,0 +1,87 @@
+---
+title: "Audio commands in Telegram"
+description: "Use the /audio command in the NEXUS Telegram bot to detect beats, normalize loudness, or reduce noise on a short audio or video file you reply to."
+---
+
+The `/audio` command runs one of three audio operations on a file in a Telegram chat with the NEXUS bot. You can detect the tempo and beats, normalize loudness to a fixed profile, or reduce background noise.
+
+<Note>
+NEXUS is not certified for production use. Treat these commands as part of an evolving platform.
+</Note>
+
+## Prerequisites
+
+- Your Telegram user ID is the bot owner (`NEXUS_OWNER_TELEGRAM_ID`) or is listed in `NEXUS_ALLOWED_USER_IDS`.
+- FFmpeg is installed where NEXUS runs.
+
+## How to run a command
+
+Reply to a message that contains a video, an audio file, or a document with one of the commands below. NEXUS downloads the media, queues a job, and replies with the job ID. When the job finishes, the bot sends the result to the same chat.
+
+Media you reply to must meet these limits:
+
+- At most 30 seconds long.
+- At most 50 MB.
+- Must contain a readable audio stream.
+
+Voice messages aren't accepted. Send the recording as an audio file or document instead.
+
+## Commands
+
+| Command | What it does | Result |
+| --- | --- | --- |
+| `/audio beats` | Measures the tempo and beat positions. | A message with the tempo in BPM and the beat count, plus a `beats.json` file. |
+| `/audio normalize <profile> confirm` | Normalizes loudness to a fixed profile. | A normalized FLAC file. |
+| `/audio denoise [strength] [nospeech]` | Reduces background noise. | A denoised FLAC file. |
+
+### Detect beats
+
+```text
+/audio beats
+```
+
+`/audio beats` takes no arguments. If NEXUS can't measure a clear tempo, for example on silence or noise, it replies that no tempo was found and writes no `beats.json`. Very fast tracks can be reported at half their tempo.
+
+### Normalize loudness
+
+Normalization changes the file's loudness, so it only runs after you confirm it. Send the command without `confirm` first to see a preview of the profile's targets:
+
+```text
+/audio normalize nagar_streaming_preset
+```
+
+To run it, reply to the same media with `confirm` at the end:
+
+```text
+/audio normalize nagar_streaming_preset confirm
+```
+
+`/audio normalize` with no profile shows the preview for `nagar_streaming_preset`. Sending the same confirmation again for the same file doesn't start a second job.
+
+| Profile | Integrated loudness | True peak | Loudness range |
+| --- | --- | --- | --- |
+| `nagar_streaming_preset` | -14 LUFS | -1 dBTP | 11 LU |
+| `ebu_r128_broadcast` | -23 LUFS | -1 dBTP | 11 LU |
+
+The `custom` profile isn't available in Telegram.
+
+### Reduce noise
+
+```text
+/audio denoise
+/audio denoise 0.8
+/audio denoise 0.8 nospeech
+```
+
+- `strength` is a number from `0` to `1`. The default is `0.6`.
+- By default, denoising preserves speech. Add `nospeech` to turn that off for material without speech.
+
+## Errors
+
+If the arguments are invalid, the bot replies with the usage line:
+
+```text
+/audio beats | /audio normalize [profile] confirm | /audio denoise [0..1] [nospeech]
+```
+
+The bot also tells you when the media is too long or too large, has no audio stream, or when FFmpeg isn't installed on the deployment.
