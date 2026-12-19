@@ -17,6 +17,12 @@
           "index",
           "quickstart"
         ]
+      },
+      {
+        "group": "Telegram bot",
+        "pages": [
+          "telegram/audio"
+        ]
       }
     ],
     "global": {
