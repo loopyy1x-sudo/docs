@@ -1,0 +1,52 @@
+---
+title: "Configure the NEXUS workspace directory"
+description: "Set NEXUS_WORKSPACE_ROOT to the dedicated directory the NEXUS file tools and shell tool can use, and learn which paths NEXUS refuses at startup."
+---
+
+NEXUS limits its file tools (read, write and list) and the restricted shell tool to one dedicated workspace directory. You set that directory with the `NEXUS_WORKSPACE_ROOT` environment variable.
+
+<Note>
+NEXUS is not certified for production use. Treat this setting as part of an evolving platform.
+</Note>
+
+## Set the workspace
+
+Add `NEXUS_WORKSPACE_ROOT` to your `.env` file or environment. Use an absolute path:
+
+```bash .env
+NEXUS_WORKSPACE_ROOT=/app/data/workspace
+```
+
+If you don't set it, NEXUS uses `data/workspace`, resolved against the application root. The application root is the repository root in an editable checkout and `/app` in the Docker image. The Docker image already sets `NEXUS_WORKSPACE_ROOT=/app/data/workspace`.
+
+If you installed NEXUS as a regular (non-editable) package, you must set an absolute path. Relative paths fail in that case.
+
+When you start `nexus run-bot` or `nexus smoke`, NEXUS creates the workspace directory if it doesn't exist, with `700` permissions. Secure directory handling needs a POSIX system such as Linux or macOS.
+
+## Paths NEXUS refuses
+
+The workspace must stay separate from application state, secrets and the repository. NEXUS refuses a workspace that is:
+
+- Empty, `.`, or the current working directory.
+- A path that contains `..`.
+- The filesystem root (`/`).
+- The application root, or an existing directory that contains `.git`, `.env` or `pyproject.toml`.
+- Inside a `site-packages` or `dist-packages` directory.
+- A symlink, or a path with a symlink in any parent directory.
+- Owned by a different user than the one running NEXUS.
+- Writable by the group or by other users.
+
+If the workspace is refused, `nexus run-bot` and `nexus smoke` print the following message and exit with code `1`:
+
+```text
+Invalid or unsafe workspace configuration.
+```
+
+## Migrate from an older setup
+
+Earlier versions defaulted the workspace to `.` and also read `WORKSPACE_ROOT`. NEXUS now rejects both:
+
+- If only `WORKSPACE_ROOT` is set in the environment, NEXUS stops with `Legacy WORKSPACE_ROOT is unsupported; set NEXUS_WORKSPACE_ROOT instead.`
+- If `WORKSPACE_ROOT` and `NEXUS_WORKSPACE_ROOT` are both set in the environment to different values, NEXUS stops with `Conflicting NEXUS_WORKSPACE_ROOT and legacy WORKSPACE_ROOT; remove legacy WORKSPACE_ROOT.`
+
+Rename `WORKSPACE_ROOT` to `NEXUS_WORKSPACE_ROOT` and point it at a dedicated directory. If you kept user files in `.`, move only those files into the new workspace. Don't copy the whole repository into it.
