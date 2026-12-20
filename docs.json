@@ -17,6 +17,12 @@
           "index",
           "quickstart"
         ]
+      },
+      {
+        "group": "Configuration",
+        "pages": [
+          "configuration/workspace"
+        ]
       }
     ],
     "global": {
